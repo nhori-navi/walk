@@ -76,6 +76,16 @@ body.mode-tk #mapBtns,body.mode-tabi #mapBtns{display:none}
 .meshPop .mapboxgl-popup-content{background:rgba(255,255,255,.78);padding:6px 9px;font-size:13px;line-height:1.5;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .meshPop.mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip{border-top-color:rgba(255,255,255,.78)}
 .meshPop.mapboxgl-popup-anchor-top .mapboxgl-popup-tip{border-bottom-color:rgba(255,255,255,.78)}
+/* 版47：マスの説明の帯（地図の下の端） */
+#meshBar{position:absolute;left:8px;right:8px;bottom:30px;z-index:4;display:none;align-items:flex-start;gap:4px;background:rgba(255,255,255,.9);border-radius:10px;padding:4px 2px 4px 10px;box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:13px;line-height:1.45;zoom:var(--fz,1)}
+#meshBar.on{display:flex}
+#meshBar .mbT{flex:1;padding-top:3px}
+#meshBar .mbS{margin-left:8px;font-size:12px;color:#666;white-space:nowrap}
+body.dark #meshBar .mbS{color:#c9d3cd}
+#meshBar .mbX{border:none;background:none;font-size:17px;min-width:40px;min-height:32px;color:#555;padding:0}
+#meshBar .meshLoad{margin:4px 0 0;padding:4px 10px;min-height:32px;border-radius:8px;border:1px solid #1e7e34;background:#1e7e34;color:#fff;font-size:13px}
+body.dark #meshBar{background:rgba(36,44,41,.92);color:#f1f5f2}
+body.dark #meshBar .mbX{color:#c9d3cd}
 .meshPop .meshLoad{margin:4px 0 0;padding:4px 10px;min-height:32px;border-radius:8px;border:1px solid #1e7e34;background:#1e7e34;color:#fff;font-size:13px}
 #status{margin:0 0 6px}
 

@@ -88,7 +88,7 @@ const DONE_M = 30, NEAR_M = 200; // 残り30m未満で完全制覇、残り200m�
 let meshDone = loadJSON('walk_meshdone', '{}'); // {マス: 完全制覇した時刻}。道が書き足されても外さない
 const saveMeshDone = () => lsSet('walk_meshdone', JSON.stringify(meshDone));
 let meshInfo = new Map(); // 道のデータの範囲に丸ごと入るマス：{L：道の長さ, W：歩いた長さ, rem：まだ歩いていない道の線}
-let meshSel = null, meshPopup = null;
+let meshSel = null, meshPopup = null; // 版47：meshPopup は帯（#meshBar）を自動で消すタイマー
 const meshRest = m => Math.max(0, m.L - m.W);
 function meshClass(k) {
   if (meshDone[k]) return 'done';
@@ -173,22 +173,43 @@ function showMeshRem() {
   const k = meshSel || (walk && pos && !isRough() ? meshKey(pos) : null), m = k && meshInfo.get(k);
   setData('meshRem', m && !meshDone[k] ? m.rem.map(l => line(l)[0]) : []);
 }
-// 版10：吹き出しは半透明。ほかの場所をタップすると消える（app.js）。消えている状態でマスをタップすると、またそのマスの説明を出す
+// 版47：説明はタップした場所に重ねず、地図の下の端の帯に出す（見たいマスと赤い点線を隠さないように）
+// 帯は ✕・ほかの場所のタップ・8秒（読み込むボタンがあるときは15秒）で消える。赤い点線はほかをタップするまで残る
 // 道のデータがないマスには「この辺りの道のデータを読み込む」を付ける
+function meshBarEl() {
+  let b = $('meshBar');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'meshBar';
+    b.innerHTML = '<div class="mbT"></div><button type="button" class="mbX" aria-label="閉じる">✕</button>';
+    $('map').appendChild(b);
+    b.querySelector('.mbX').onclick = e => { e.stopPropagation(); closeMeshPop(); };
+  }
+  return b;
+}
 function showMeshAt(p) {
   const k = meshKey(p); meshSel = k; showMeshRem();
-  if (meshPopup) meshPopup.remove();
   const noData = !meshInfo.get(k) && !meshDone[k];
   const html = noData ? (vehOnlyMesh(k) ? '🔵 乗り物で通っただけのマスです（まだ歩いていません）<br>' : '') + (graph ? 'このマスの道のデータはまだありません（数える道がない場所のこともあります）' : '道のデータを読み込むと、このマスの残りが分かります') +
-    '<br><button class="meshLoad">この辺りの道のデータを読み込む</button>' : meshText(k);
-  meshPopup = new mapboxgl.Popup({closeButton: false, closeOnClick: false, className: 'meshPop', maxWidth: '260px'}).setLngLat(p).setHTML(html).addTo(map);
-  const b = document.querySelector('.meshPop .meshLoad');
-  if (b) b.onclick = e => { e.stopPropagation(); meshLoad(p); };
+    '<br><button type="button" class="meshLoad">この辺りの道のデータを読み込む</button>' : meshBarText(k);
+  const b = meshBarEl();
+  b.querySelector('.mbT').innerHTML = html; b.classList.add('on');
+  clearTimeout(meshPopup); meshPopup = setTimeout(() => { b.classList.remove('on'); meshPopup = null; }, noData ? 15000 : 8000);
+  const lb = b.querySelector('.meshLoad');
+  if (lb) lb.onclick = e => { e.stopPropagation(); meshLoad(p); };
 }
-const meshPopOpen = () => !!meshPopup;
+// 帯の文は短く（地図をなるべく隠さないように）
+function meshBarText(k) {
+  const m = meshInfo.get(k), d = meshDone[k];
+  if (d) return `🏆 完全制覇のマス（${ymd(d).replace(/-/g, '/')}）`;
+  const note = m.W ? '' : vehOnlyMesh(k) ? '🔵 乗り物で通っただけ' : 'まだ歩いていないマス';
+  return `<b>このマス あと${fmtDist(meshRest(m))}</b>（残りの道 ${m.rem.length}本・歩いた ${Math.round(m.W / m.L * 100)}%）` + (note ? `<span class="mbS">${note}</span>` : '');
+}
+// 帯が消えていても、赤い点線が出ている間は「出ている」とみなす（次のタップは消すだけ）
+const meshPopOpen = () => !!meshSel;
 function closeMeshPop() {
-  if (meshPopup) meshPopup.remove();
-  meshPopup = null; meshSel = null; showMeshRem();
+  clearTimeout(meshPopup); meshPopup = null;
+  const b = $('meshBar'); if (b) b.classList.remove('on');
+  meshSel = null; showMeshRem();
 }
 // タップしたマスのまわり（約2km四方）の道のデータを読み込んで、すぐ残りを出す（現在地に関係なく使える）
 async function meshLoad(p) {

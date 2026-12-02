@@ -93,7 +93,7 @@ map.on('click', e => {
   else if (pickMode === 'dest') { pickMode = null; destName = ''; setDest(p); }
   else if (pickMode === 'via') { pickMode = null; addVia(p); }
   else if (mapMode === 'tabi') tabiTap(e);
-  else if (meshPopOpen()) closeMeshPop(); // 版10：マスの吹き出しが出ているときは、ほかをタップすると消すだけ
+  else if (meshPopOpen()) closeMeshPop(); // 版10：マスの説明（版47 から下の帯）・赤い点線が出ているときは、ほかをタップすると消すだけ
   else if (!mapMode && $('meshChk').checked) {
     // 踏破マスを表示しているときは、タップしたマスの残りを出す（神社・寺・公園の印をタップしたときは除く）
     let onPoi = false;
