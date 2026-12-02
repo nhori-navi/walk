@@ -10,62 +10,72 @@ const map = new mapboxgl.Map({
 map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
 // ---------- 地図の準備 ----------
+// 版48：自分で描く線・面・印には「自分で光る強さ」（emissive strength）を1に。
+// Mapbox の夕方・夜の地図は照明で暗くなり、付けないと自分で描いたもの（歩いた道・踏破マス・ルートなど）まで暗く沈む
+function addOwnLayer(l) {
+  l.paint = Object.assign({}, l.paint || {});
+  if (l.type === 'symbol') { l.paint['icon-emissive-strength'] = 1; l.paint['text-emissive-strength'] = 1; }
+  else l.paint[l.type + '-emissive-strength'] = 1;
+  map.addLayer(l);
+}
 map.on('load', () => {
   const empty = {type:'FeatureCollection', features:[]};
   map.addSource('acc', {type:'geojson', data:empty});
-  map.addLayer({id:'acc', type:'fill', source:'acc', paint:{'fill-color':['get', 'c'], 'fill-opacity':0.13, 'fill-outline-color':['get', 'c']}});
+  addOwnLayer({id:'acc', type:'fill', source:'acc', paint:{'fill-color':['get', 'c'], 'fill-opacity':0.13, 'fill-outline-color':['get', 'c']}});
   ['mesh', 'off', 'vknown', 'walked', 'veh', 'net', 'cmp', 'route', 'poi', 'meshRem', 'tkLine', 'tkSt', 'tabiCity', 'tabiLine'].forEach(id => map.addSource(id, {type:'geojson', data:empty}));
   // 踏破マス：歩いた＝オレンジ、残り200m以下＝濃いオレンジ、完全制覇＝金色
-  map.addLayer({id:'mesh', type:'fill', source:'mesh', paint:{
+  addOwnLayer({id:'mesh', type:'fill', source:'mesh', paint:{
     'fill-color':['match', ['get', 'c'], 'done', '#f1c40f', 'near', '#d35400', 'v', '#5dade2', '#f39c12'],
     'fill-opacity':['match', ['get', 'c'], 'done', 0.45, 'near', 0.3, 'v', 0.2, 0.22], 'fill-outline-color':['match', ['get', 'c'], 'v', '#3498db', '#e67e22']}}); // 版46：v＝乗り物で通っただけ（水色）
-  map.addLayer({id:'off', type:'line', source:'off',
+  // 版48：マスの縁（暗い画面のときだけ見せる。明るい画面は今までどおり塗りの細い縁だけ）
+  addOwnLayer({id:'meshEdge', type:'line', source:'mesh', paint:{'line-color':['match', ['get', 'c'], 'v', '#7fc8f8', 'done', '#f7dc6f', '#f5b041'], 'line-width':1.5, 'line-opacity':0}});
+  addOwnLayer({id:'off', type:'line', source:'off',
     paint:{'line-color':'#888', 'line-width':2.5, 'line-dasharray':[1, 2], 'line-opacity':0.7}});
   // 版45：乗り物（電車以外）で通っただけの道（歩いた道の下に、細めの水色）
-  map.addLayer({id:'vknown', type:'line', source:'vknown', layout:{'line-cap':'round', 'line-join':'round'},
+  addOwnLayer({id:'vknown', type:'line', source:'vknown', layout:{'line-cap':'round', 'line-join':'round'},
     paint:{'line-color':'#3498db', 'line-width':['interpolate', ['linear'], ['zoom'], 12, 2, 17, 7], 'line-opacity':0.45}});
-  map.addLayer({id:'walked', type:'line', source:'walked', layout:{'line-cap':'round', 'line-join':'round'},
+  addOwnLayer({id:'walked', type:'line', source:'walked', layout:{'line-cap':'round', 'line-join':'round'},
     paint:{'line-color':'#2ecc71', 'line-width':['interpolate', ['linear'], ['zoom'], 12, 3, 17, 10], 'line-opacity':0.55}});
-  map.addLayer({id:'veh', type:'line', source:'veh', layout:{'line-cap':'round', 'line-join':'round'},
+  addOwnLayer({id:'veh', type:'line', source:'veh', layout:{'line-cap':'round', 'line-join':'round'},
     paint:{'line-color':'#e74c3c', 'line-width':['interpolate', ['linear'], ['zoom'], 10, 2, 16, 6], 'line-opacity':0.6}});
-  map.addLayer({id:'net', type:'line', source:'net', paint:{
+  addOwnLayer({id:'net', type:'line', source:'net', paint:{
     'line-color':['match', ['get', 'k'], 'steps', NET_COLOR.steps, 'iso', NET_COLOR.iso, 'ng', NET_COLOR.ng, NET_COLOR.ok],
     'line-width':['match', ['get', 'k'], 'steps', 5, 2], 'line-opacity':0.85}});
-  map.addLayer({id:'cmp', type:'line', source:'cmp',
+  addOwnLayer({id:'cmp', type:'line', source:'cmp',
     paint:{'line-color':'#777', 'line-width':4, 'line-dasharray':[2, 1.5]}});
-  map.addLayer({id:'routeCasing', type:'line', source:'route', layout:{'line-cap':'round', 'line-join':'round'},
+  addOwnLayer({id:'routeCasing', type:'line', source:'route', layout:{'line-cap':'round', 'line-join':'round'},
     paint:{'line-color':'#fff', 'line-width':9}});
-  map.addLayer({id:'route', type:'line', source:'route', layout:{'line-cap':'round', 'line-join':'round'},
+  addOwnLayer({id:'route', type:'line', source:'route', layout:{'line-cap':'round', 'line-join':'round'},
     paint:{'line-color':'#1f6fd1', 'line-width':5}});
   const cv = document.createElement('canvas'); cv.width = cv.height = 24;
   const cx = cv.getContext('2d');
   cx.fillStyle = '#fff'; cx.strokeStyle = '#1f6fd1'; cx.lineWidth = 2;
   cx.beginPath(); cx.moveTo(6, 5); cx.lineTo(19, 12); cx.lineTo(6, 19); cx.closePath(); cx.fill(); cx.stroke();
   map.addImage('arrow', cx.getImageData(0, 0, 24, 24), {pixelRatio: 2});
-  map.addLayer({id:'routeArrow', type:'symbol', source:'route', layout:{
+  addOwnLayer({id:'routeArrow', type:'symbol', source:'route', layout:{
     'symbol-placement':'line', 'symbol-spacing':80, 'icon-image':'arrow',
     'icon-allow-overlap':true, 'icon-rotation-alignment':'map'}});
-  map.addLayer({id:'poi', type:'circle', source:'poi', paint:{
+  addOwnLayer({id:'poi', type:'circle', source:'poi', paint:{
     'circle-radius':6, 'circle-color':['match', ['get', 'k'], 'shrine', POI.shrine.col, 'temple', POI.temple.col, POI.park.col],
     'circle-stroke-color':'#fff', 'circle-stroke-width':2}});
   // 旅の地図：歩いた市区町村は濃い色、乗り物で通っただけは薄い色。線は徒歩＝緑・電車＝紫・車＝オレンジ（直線でつないだ所は点線）
-  map.addLayer({id:'tabiCity', type:'fill', source:'tabiCity', paint:{'fill-color':['match', ['get', 'w'], 1, '#16a085', '#76d7c4'],
+  addOwnLayer({id:'tabiCity', type:'fill', source:'tabiCity', paint:{'fill-color':['match', ['get', 'w'], 1, '#16a085', '#76d7c4'],
     'fill-opacity':['match', ['get', 'w'], 1, 0.45, 0.25], 'fill-outline-color':'#0e6655'}});
   const tabiCol = ['match', ['get', 'm'], 'train', TABI_MODE.train.col, 'car', TABI_MODE.car.col, TABI_MODE.walk.col];
-  map.addLayer({id:'tabiLine', type:'line', source:'tabiLine', filter:['==', ['get', 'g'], 0], layout:{'line-cap':'round', 'line-join':'round'},
+  addOwnLayer({id:'tabiLine', type:'line', source:'tabiLine', filter:['==', ['get', 'g'], 0], layout:{'line-cap':'round', 'line-join':'round'},
     paint:{'line-color':tabiCol, 'line-width':3}});
-  map.addLayer({id:'tabiGap', type:'line', source:'tabiLine', filter:['==', ['get', 'g'], 1], paint:{'line-color':tabiCol, 'line-width':3, 'line-dasharray':[2, 2]}});
+  addOwnLayer({id:'tabiGap', type:'line', source:'tabiLine', filter:['==', ['get', 'g'], 1], paint:{'line-color':tabiCol, 'line-width':3, 'line-dasharray':[2, 2]}});
   // マスの中のまだ歩いていない道（赤い点線）
-  map.addLayer({id:'meshRem', type:'line', source:'meshRem', layout:{'line-cap':'round'},
+  addOwnLayer({id:'meshRem', type:'line', source:'meshRem', layout:{'line-cap':'round'},
     paint:{'line-color':'#c0392b', 'line-width':4, 'line-dasharray':[1, 1.5]}});
   // 東海道の地図：歩いた分はオレンジ、残りは灰色。道筋が分からない区間と七里の渡しは点線
-  map.addLayer({id:'tkLine', type:'line', source:'tkLine', filter:['==', ['get', 'g'], 0], layout:{'line-cap':'round', 'line-join':'round'},
+  addOwnLayer({id:'tkLine', type:'line', source:'tkLine', filter:['==', ['get', 'g'], 0], layout:{'line-cap':'round', 'line-join':'round'},
     paint:{'line-color':['match', ['get', 'd'], 1, '#e67e22', '#7f8c8d'], 'line-width':5}});
-  map.addLayer({id:'tkGap', type:'line', source:'tkLine', filter:['==', ['get', 'g'], 1],
+  addOwnLayer({id:'tkGap', type:'line', source:'tkLine', filter:['==', ['get', 'g'], 1],
     paint:{'line-color':['match', ['get', 'd'], 1, '#e67e22', '#7f8c8d'], 'line-width':4, 'line-dasharray':[2, 2]}});
-  map.addLayer({id:'tkSt', type:'circle', source:'tkSt', paint:{'circle-radius':6,
+  addOwnLayer({id:'tkSt', type:'circle', source:'tkSt', paint:{'circle-radius':6,
     'circle-color':['match', ['get', 'd'], 1, '#e67e22', '#fff'], 'circle-stroke-color':'#a04000', 'circle-stroke-width':2}});
-  map.addLayer({id:'tkStName', type:'symbol', source:'tkSt', layout:{'text-field':['get', 'n'], 'text-size':12, 'text-offset':[0, 1.2], 'text-anchor':'top'},
+  addOwnLayer({id:'tkStName', type:'symbol', source:'tkSt', layout:{'text-field':['get', 'n'], 'text-size':12, 'text-offset':[0, 1.2], 'text-anchor':'top'},
     paint:{'text-color':'#6e2c00', 'text-halo-color':'#fff', 'text-halo-width':1.5}});
   map.on('click', 'poi', e => {
     if (pickMode || !e.features.length) return;

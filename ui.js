@@ -436,6 +436,16 @@ body.dark .me .dot{left:5px;top:5px;width:24px;height:24px;border-width:3px;box-
     set('walked', 'line-opacity', d ? 0.85 : 0.55);
     set('walked', 'line-width', d ? ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 12] : ['interpolate', ['linear'], ['zoom'], 12, 3, 17, 10]);
     set('meshRem', 'line-width', d ? 5 : 4);
+    // 版48：暗い画面のときは色を少し強める（明るい画面は元のまま）
+    set('mesh', 'fill-opacity', d ? ['match', ['get', 'c'], 'done', 0.55, 'near', 0.42, 'v', 0.3, 0.35] : ['match', ['get', 'c'], 'done', 0.45, 'near', 0.3, 'v', 0.2, 0.22]);
+    set('mesh', 'fill-color', ['match', ['get', 'c'], 'done', '#f1c40f', 'near', '#d35400', 'v', d ? '#7fc8f8' : '#5dade2', '#f39c12']);
+    set('meshEdge', 'line-opacity', d ? 0.9 : 0);
+    set('vknown', 'line-color', d ? '#7fc8f8' : '#3498db');
+    set('vknown', 'line-opacity', d ? 0.7 : 0.45);
+    set('veh', 'line-opacity', d ? 0.8 : 0.6);
+    set('off', 'line-color', d ? '#b0b0b0' : '#888');
+    set('meshRem', 'line-color', d ? '#ff6b5b' : '#c0392b');
+    set('net', 'line-color', ['match', ['get', 'k'], 'steps', NET_COLOR.steps, 'iso', NET_COLOR.iso, 'ng', NET_COLOR.ng, d ? '#c3cfcf' : NET_COLOR.ok]);
   }
   function applyTheme() {
     const t = themeState();
