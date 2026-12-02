@@ -265,7 +265,7 @@ function vehRoadTrack(t) {
 function vehNeedRail() {
   if (vehRail || typeof railLoad !== 'function') return;
   vehRail = 1;
-  railLoad().then(() => { vehRail = 2; if (graph && typeof afterTracksChanged === 'function') afterTracksChanged(); })
+  railLoad().then(() => { vehRail = 2; if (typeof afterTracksChanged === 'function') afterTracksChanged(); }) // 版46：道のデータがなくても（踏破マスの水色のため）
     .catch(() => { vehRail = 3; });
 }
 // 0＝未踏破のまま、0.5＝半分（初め）、1＝歩いた道と同じ

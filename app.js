@@ -17,8 +17,8 @@ map.on('load', () => {
   ['mesh', 'off', 'vknown', 'walked', 'veh', 'net', 'cmp', 'route', 'poi', 'meshRem', 'tkLine', 'tkSt', 'tabiCity', 'tabiLine'].forEach(id => map.addSource(id, {type:'geojson', data:empty}));
   // 踏破マス：歩いた＝オレンジ、残り200m以下＝濃いオレンジ、完全制覇＝金色
   map.addLayer({id:'mesh', type:'fill', source:'mesh', paint:{
-    'fill-color':['match', ['get', 'c'], 'done', '#f1c40f', 'near', '#d35400', '#f39c12'],
-    'fill-opacity':['match', ['get', 'c'], 'done', 0.45, 'near', 0.3, 0.22], 'fill-outline-color':'#e67e22'}});
+    'fill-color':['match', ['get', 'c'], 'done', '#f1c40f', 'near', '#d35400', 'v', '#5dade2', '#f39c12'],
+    'fill-opacity':['match', ['get', 'c'], 'done', 0.45, 'near', 0.3, 'v', 0.2, 0.22], 'fill-outline-color':['match', ['get', 'c'], 'v', '#3498db', '#e67e22']}}); // 版46：v＝乗り物で通っただけ（水色）
   map.addLayer({id:'off', type:'line', source:'off',
     paint:{'line-color':'#888', 'line-width':2.5, 'line-dasharray':[1, 2], 'line-opacity':0.7}});
   // 版45：乗り物（電車以外）で通っただけの道（歩いた道の下に、細めの水色）

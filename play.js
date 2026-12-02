@@ -20,10 +20,24 @@ function meshBB(k) {
   const [y, x] = k.split('_').map(Number), s = y * MESH_Y, w = 100 + x * MESH_X;
   return {s, w, n: s + MESH_Y, e: w + MESH_X};
 }
-// c：'w'＝歩いた、'near'＝残り200m以下、'done'＝完全制覇
+// c：'w'＝歩いた、'near'＝残り200m以下、'done'＝完全制覇、'v'＝乗り物で通っただけ（版46）
 function meshPoly(k, c) {
   const {s, w, n, e} = meshBB(k);
   return {type: 'Feature', properties: {k, c: c || 'w'}, geometry: {type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]]}};
+}
+// 版46：乗り物（電車以外）で通ったマス。歩いていないものだけ水色で出す（数には入れない）。電車かどうかの判定は版45 と同じ（road.js の vehRoadTrack）
+let meshVeh = new Set();
+function calcMeshVeh() {
+  meshVeh = new Set(); let need = false;
+  tracks.forEach(t => {
+    const r = vehRoadTrack(t);
+    if (r === null) { need = true; return; }
+    if (!r) return;
+    const segs = [];
+    for (let i = 1; i < t.pts.length; i++) { const d = distM(t.pts[i - 1], t.pts[i]); if (d >= VEH_MIN && d <= VEH_GAP) segs.push([t.pts[i - 1], t.pts[i]]); }
+    meshOfSegs(segs, k => meshVeh.add(k));
+  });
+  if (need) vehNeedRail();
 }
 // 歩行中の記録を除いた分（記録が変わったときにまとめて計算しておき、歩行中は今の記録だけ足す）
 let meshBase = new Map(), playCleaned = [], playDist = 0, meshCount = 0, meshToday = 0;
@@ -37,6 +51,7 @@ function updPlay(cleaned) {
     meshOfSegs(c.segs, k => { const v = meshBase.get(k); if (v === undefined || t.t0 < v) meshBase.set(k, t.t0); });
     if (t.t0 >= from) playDist += c.dist;
   });
+  calcMeshVeh();
   updStamps();
   playLive();
 }
@@ -53,10 +68,12 @@ function playLive() {
   meshCount = cells.size; meshToday = today;
   if (walk) meshLive(); // 歩行中は、いま歩いている記録の分だけ「歩いた道」の印を足して完全制覇を調べる
   const doneN = Object.keys(meshDone).length;
-  $('meshStat').textContent = `踏破マス：${cells.size}個（今日 新しく${today}個）・🏆完全制覇 ${doneN}個`;
+  const vOnly = [...meshVeh].filter(k => !cells.has(k) && !meshDone[k]); // 版46：乗り物で通っただけのマス
+  $('meshStat').innerHTML = `踏破マス：${cells.size}個（今日 新しく${today}個）・🏆完全制覇 ${doneN}個` + (vOnly.length ? `<br><span class="small">🔵 乗り物で通っただけのマス ${vOnly.length}個（数には入れていません）</span>` : '');
   updPlaySum();
   if ($('meshChk').checked) {
-    const f = [...cells.keys()].map(k => meshPoly(k, meshClass(k)));
+    const f = $('vmeshChk').checked ? vOnly.map(k => meshPoly(k, 'v')) : []; // 水色を先に（下に）描く
+    [...cells.keys()].forEach(k => f.push(meshPoly(k, meshClass(k))));
     Object.keys(meshDone).forEach(k => { if (!cells.has(k)) f.push(meshPoly(k, 'done')); });
     setData('mesh', f);
   } else setData('mesh', []);
@@ -64,6 +81,7 @@ function playLive() {
   updPlaySum();
 }
 $('meshChk').addEventListener('change', () => { playLive(); showMeshRem(); });
+$('vmeshChk').addEventListener('change', () => playLive()); // 版46
 
 // ---------- マスの完全制覇（版6）：マスの中の道を全部歩いたら金色 ----------
 const DONE_M = 30, NEAR_M = 200; // 残り30m未満で完全制覇、残り200m以下は「あと少し」
@@ -144,8 +162,10 @@ function meshText(k, short) {
   if (!m) return short ? '' : (graph ? 'このマスには数える道がないか、道のデータを読み込んだ範囲の外です' : '道のデータを読み込むと、このマスの残りが分かります');
   const r = meshRest(m);
   if (short) return `このマス：あと${fmtDist(r)}`;
-  return `このマスはあと${fmtDist(r)}（残りの道 ${m.rem.length}本・歩いた割合 ${Math.round(m.W / m.L * 100)}%）` + (m.W ? '' : '<br>まだ歩いていないマスです');
+  return `このマスはあと${fmtDist(r)}（残りの道 ${m.rem.length}本・歩いた割合 ${Math.round(m.W / m.L * 100)}%）` + (m.W ? '' : vehOnlyMesh(k) ? '<br>🔵 乗り物で通っただけのマスです（まだ歩いていません）' : '<br>まだ歩いていないマスです');
 }
+// 版46：乗り物で通っただけのマスか（歩いたマスは除く）
+const vehOnlyMesh = k => meshVeh.has(k) && !meshBase.has(k) && !meshDone[k] && !(walk && walk.track && cleanTrack(walk.track).segs.some(s => meshKey(s[0]) === k));
 const meshHud = () => (walk && pos && !isRough() && graph) ? meshText(meshKey(pos), true) : '';
 // まだ歩いていない道を赤い点線で（タップしたマス、または歩行中に今いるマス）
 function showMeshRem() {
@@ -159,7 +179,7 @@ function showMeshAt(p) {
   const k = meshKey(p); meshSel = k; showMeshRem();
   if (meshPopup) meshPopup.remove();
   const noData = !meshInfo.get(k) && !meshDone[k];
-  const html = noData ? (graph ? 'このマスの道のデータはまだありません（数える道がない場所のこともあります）' : '道のデータを読み込むと、このマスの残りが分かります') +
+  const html = noData ? (vehOnlyMesh(k) ? '🔵 乗り物で通っただけのマスです（まだ歩いていません）<br>' : '') + (graph ? 'このマスの道のデータはまだありません（数える道がない場所のこともあります）' : '道のデータを読み込むと、このマスの残りが分かります') +
     '<br><button class="meshLoad">この辺りの道のデータを読み込む</button>' : meshText(k);
   meshPopup = new mapboxgl.Popup({closeButton: false, closeOnClick: false, className: 'meshPop', maxWidth: '260px'}).setLngLat(p).setHTML(html).addTo(map);
   const b = document.querySelector('.meshPop .meshLoad');
