@@ -254,6 +254,7 @@ body.walking.menu #panel{display:block;top:50%;bottom:52px;left:0;right:0;width:
       <label class="sw"><span class="swt">歩いた道（緑）</span><input type="checkbox" id="walkedChk" checked></label>
       <label class="sw"><span class="swt">乗り物の区間（赤）</span><input type="checkbox" id="vehChk"></label>
       <label class="sw"><span class="swt">乗り物で通った道（水色）<small>車・バス・自転車など、電車以外で通った道（歩いた道は緑のまま）</small></span><input type="checkbox" id="vknownChk" checked></label>
+      <label class="sw"><span class="swt">乗り物で通ったマスも色を付ける（水色）<small>踏破マスを表示しているとき、電車以外の乗り物で通っただけのマスを水色に。数には入れません</small></span><input type="checkbox" id="vmeshChk" checked></label>
       <label class="sw"><span class="swt">神社・寺・公園<small>印をタップすると名前</small></span><input type="checkbox" id="poiShow"></label>
       <label class="sw"><span class="swt">おまかせに、まだの場所・あと少しのマスを通る案も混ぜる<small>MeguMiru のまだ行っていない場所か、完全制覇まであと少しのマスを1つ通る案を2つまで</small></span><input type="checkbox" id="omMixChk"></label>
       <label class="sw"><span class="swt">ほかの地図の徒歩ルートも点線で出す（比べる用）<small>入にすると、出発地・経由地・目的地の座標を Mapbox 社に送ります</small></span><input type="checkbox" id="cmpChk"></label>
@@ -304,27 +305,27 @@ window.addEventListener('error', e => {
   if (el) el.textContent = el.textContent ? el.textContent + ' ／ ' + m : m;
 }, true);
 </script>
-<script src="config.js?v=45"></script>
-<script src="base.js?v=45"></script>
-<script src="road.js?v=45"></script>
-<script src="poi.js?v=45"></script>
-<script src="walk.js?v=45"></script>
-<script src="play.js?v=45"></script>
-<script src="tokaido.js?v=45"></script>
-<script src="tabi.js?v=45"></script>
-<script src="app.js?v=45"></script>
-<script src="train.js?v=45"></script>
-<script src="ui.js?v=45"></script>
-<script src="help.js?v=45"></script>
-<script src="native.js?v=45"></script>
-<script src="hikae.js?v=45"></script>
-<script src="matome.js?v=45"></script>
-<script src="nikki.js?v=45"></script>
-<script src="osusume.js?v=45"></script>
-<script src="tsuzuku.js?v=45"></script>
-<script src="home.js?v=45"></script>
-<script src="mirutoko.js?v=45"></script>
-<script src="miage.js?v=45"></script>
-<script src="seiri.js?v=45"></script>
+<script src="config.js?v=46"></script>
+<script src="base.js?v=46"></script>
+<script src="road.js?v=46"></script>
+<script src="poi.js?v=46"></script>
+<script src="walk.js?v=46"></script>
+<script src="play.js?v=46"></script>
+<script src="tokaido.js?v=46"></script>
+<script src="tabi.js?v=46"></script>
+<script src="app.js?v=46"></script>
+<script src="train.js?v=46"></script>
+<script src="ui.js?v=46"></script>
+<script src="help.js?v=46"></script>
+<script src="native.js?v=46"></script>
+<script src="hikae.js?v=46"></script>
+<script src="matome.js?v=46"></script>
+<script src="nikki.js?v=46"></script>
+<script src="osusume.js?v=46"></script>
+<script src="tsuzuku.js?v=46"></script>
+<script src="home.js?v=46"></script>
+<script src="mirutoko.js?v=46"></script>
+<script src="miage.js?v=46"></script>
+<script src="seiri.js?v=46"></script>
 </body>
 </html>
