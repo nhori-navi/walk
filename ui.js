@@ -433,13 +433,17 @@ body.dark .me .dot{left:5px;top:5px;width:24px;height:24px;border-width:3px;box-
     const set = (id, k, v) => { try { map.setPaintProperty(id, k, v); } catch (e) {} };
     set('route', 'line-width', d ? 7 : 5);
     set('routeCasing', 'line-width', d ? 12 : 9);
-    set('walked', 'line-opacity', d ? 0.85 : 0.55);
-    set('walked', 'line-width', d ? ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 12] : ['interpolate', ['linear'], ['zoom'], 12, 3, 17, 10]);
+    // 版49：歩いた道は暗い画面でも太さ・濃さは明るい画面と同じ。色を落ち着いた緑に、光る強さを0.7に（浮いて見えないように）
+    set('walked', 'line-opacity', 0.55);
+    set('walked', 'line-width', ['interpolate', ['linear'], ['zoom'], 12, 3, 17, 10]);
+    set('walked', 'line-color', d ? '#27ae60' : '#2ecc71');
+    set('walked', 'line-emissive-strength', d ? 0.7 : 1);
     set('meshRem', 'line-width', d ? 5 : 4);
     // 版48：暗い画面のときは色を少し強める（明るい画面は元のまま）
     set('mesh', 'fill-opacity', d ? ['match', ['get', 'c'], 'done', 0.55, 'near', 0.42, 'v', 0.3, 0.35] : ['match', ['get', 'c'], 'done', 0.45, 'near', 0.3, 'v', 0.2, 0.22]);
     set('mesh', 'fill-color', ['match', ['get', 'c'], 'done', '#f1c40f', 'near', '#d35400', 'v', d ? '#7fc8f8' : '#5dade2', '#f39c12']);
-    set('meshEdge', 'line-opacity', d ? 0.9 : 0);
+    // 版49：暗い画面ではマスの縁を塗りと同じ色に（枠線を目立たせない）。版48 の太い縁（meshEdge）はやめた
+    set('mesh', 'fill-outline-color', d ? ['match', ['get', 'c'], 'done', '#f1c40f', 'near', '#d35400', 'v', '#7fc8f8', '#f39c12'] : ['match', ['get', 'c'], 'v', '#3498db', '#e67e22']);
     set('vknown', 'line-color', d ? '#7fc8f8' : '#3498db');
     set('vknown', 'line-opacity', d ? 0.7 : 0.45);
     set('veh', 'line-opacity', d ? 0.8 : 0.6);

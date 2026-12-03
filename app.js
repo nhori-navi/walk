@@ -27,8 +27,6 @@ map.on('load', () => {
   addOwnLayer({id:'mesh', type:'fill', source:'mesh', paint:{
     'fill-color':['match', ['get', 'c'], 'done', '#f1c40f', 'near', '#d35400', 'v', '#5dade2', '#f39c12'],
     'fill-opacity':['match', ['get', 'c'], 'done', 0.45, 'near', 0.3, 'v', 0.2, 0.22], 'fill-outline-color':['match', ['get', 'c'], 'v', '#3498db', '#e67e22']}}); // 版46：v＝乗り物で通っただけ（水色）
-  // 版48：マスの縁（暗い画面のときだけ見せる。明るい画面は今までどおり塗りの細い縁だけ）
-  addOwnLayer({id:'meshEdge', type:'line', source:'mesh', paint:{'line-color':['match', ['get', 'c'], 'v', '#7fc8f8', 'done', '#f7dc6f', '#f5b041'], 'line-width':1.5, 'line-opacity':0}});
   addOwnLayer({id:'off', type:'line', source:'off',
     paint:{'line-color':'#888', 'line-width':2.5, 'line-dasharray':[1, 2], 'line-opacity':0.7}});
   // 版45：乗り物（電車以外）で通っただけの道（歩いた道の下に、細めの水色）
