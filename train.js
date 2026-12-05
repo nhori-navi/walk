@@ -168,7 +168,7 @@ async function trainOpen() {
   const run = ++trRun; trSel = {a: null, b: null}; trMsg('');
   $('trA').innerHTML = '<div class="small">⏳ 現在地のまわりの駅を探しています…</div>'; $('trB').innerHTML = '';
   try {
-    if (!o) $('trA').innerHTML = '<div class="small" style="color:#c0392b">現在地が分かりません。「出発地を地図で選ぶ」で出発地を決めてから、もう一度押してください。</div>';
+    if (!o) $('trA').innerHTML = '<div class="small" style="color:#c0392b">現在地が分かりません。上の行き方の🟢 出発の「地図で選ぶ」で出発地を決めてから、もう一度押してください。</div>';
     else { const la = await trStations(o); if (run !== trRun) return; trRender('trA', trNearest(la, o, TR_N, 3000), 'a'); }
     await trLoadB(run);
   } catch (e) { if (run === trRun) trMsg(`<span style="color:#c0392b">${esc(jaErr(e))}</span>`); }

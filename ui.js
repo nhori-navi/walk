@@ -379,7 +379,10 @@ body.dark .me .dot{left:5px;top:5px;width:24px;height:24px;border-width:3px;box-
     if (v('foot') !== '0') t.push('遊歩道 ' + nm('foot'));
     const poi = [['poiShrine', '⛩'], ['poiTemple', '卍'], ['poiPark', '🌳'], ['poiMegu', '🗾'], ['poiMesh', '🟧']].filter(([id]) => $(id).checked).map(([, ic]) => ic).join('');
     if (poi) t.push('寄り道 ' + poi + '×' + v('poiN'));
-    if (v('ext') !== '0') t.push('延長 ' + nm('ext'));
+    if (v('ext') !== '0' && v('rmode') !== 'loop') t.push('延長 ' + nm('ext')); // 版51：周回では延長を使わない
+    // 版51：組み合わせ（ikikata.js）に合っているときは、その名前を先に出す
+    const pn = typeof window.ikPreName === 'function' ? window.ikPreName() : '';
+    if (pn) return '：' + pn + (t.length ? '（' + t.join('・') + '）' : pn === 'ふつう' ? '（最短）' : '');
     return t.length ? '：' + t.join('・') : '：ふつう（最短）';
   }
 

@@ -5,6 +5,7 @@
 // ・ルートのカード：「歩き始める」は真ん中の丸ボタンだけ、「別の案」は案の一覧、「電車をはさむ」は上の切り替え、「再計算」は歩行中の「組み直す」だけ。
 //   「ルートを消す」はカードの右上の「✕ 消す」。ルートが出たら行き方と道の好みはたたみ、「条件を変える」で開く
 // ・案内は1か所に：初めの案内文は緑の1行（#rhint）だけ、現在地が取れないことは出発の行（と下の現在地の行）だけ、黄色の帯はルートのカードの理由と重なるときは出さない
+// 版51：探検＝未踏破を優先「最強」、周回・経由地のときは延長の行に1行の説明、見出しの1行に組み合わせの名前（ui.js の prefText から ikPreName を呼ぶ）
 // 部品の id と動きはそのまま。要素を動かす・隠すだけ（保存している設定も変えない）
 (function () {
   const $id = id => document.getElementById(id);
@@ -27,6 +28,8 @@
 #ikDestIn{margin:2px 0 0}
 #ikDestIn .acts{margin-top:6px}
 #ikHid{display:none!important}
+#ikExtNote{margin:0 0 4px;color:#7a5a00}
+body.dark #ikExtNote{color:#ffd27a}
 /* 道の好み */
 #ikPreRow{margin:2px 0 6px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 #panel #ikPre button{min-height:36px;padding:4px 13px}
@@ -112,9 +115,11 @@ body.dark #prefMore > summary small{color:#b9c5bd}
   const sum = prefs.querySelector(':scope > summary');
   const preRow = mk('div', 'ikPreRow', '', '<span class="chips" id="ikPre"></span><span class="ikCus" id="ikCus"></span>');
   sum.after(preRow);
+  const extNote = mk('div', 'ikExtNote', 'small');
   const more = mk('details', 'prefMore', '', '<summary>細かい設定<small>遊歩道・乗り物で通った道・おまかせに混ぜる</small></summary>');
   const mix = prefs.querySelector('.omMix');
   [rowOf('ext'), rowOf('unexp'), rowOf('slope'), rowOf('poiShrine'), rowOf('poiN')].forEach(r => r && prefs.appendChild(r));
+  if (rowOf('ext')) rowOf('ext').after(extNote);   // 版51：延長が効かないときの1行
   prefs.appendChild(more);
   [rowOf('foot'), rowOf('vehKnown'), mix].forEach(r => r && more.appendChild(r));
   more.open = getLS('walk_prefmore') === '1';
@@ -123,7 +128,7 @@ body.dark #prefMore > summary small{color:#b9c5bd}
   // 1回で選べる組み合わせ（延長・未踏破・坂・遊歩道の4つを変える。寄り道と乗り物で通った道はそのまま）
   const PRE = [
     ['ふつう', {ext: '0', unexp: '1', slope: '0', foot: '0'}],
-    ['探検', {ext: '0', unexp: '1.6', slope: '0', foot: '0'}],
+    ['探検', {ext: '0', unexp: '3', slope: '0', foot: '0'}],   // 版51：「強」から「最強」に（いつもの道から外れやすく）
     ['らくらく', {ext: '0', unexp: '1', slope: '1', foot: '1'}],
     ['運動', {ext: '1000', unexp: '1', slope: '2', foot: '0'}]];
   const preBox = $id('ikPre');
@@ -142,6 +147,7 @@ body.dark #prefMore > summary small{color:#b9c5bd}
     };
     preBox.appendChild(b);
   });
+  window.ikPreName = () => { const i = preIdx(); return i >= 0 ? PRE[i][0] : ''; };
   function renderPre() {
     const i = preIdx();
     preBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.i) === i));
@@ -150,6 +156,12 @@ body.dark #prefMore > summary small{color:#b9c5bd}
     const poiOn = poiKinds().length > 0;
     if (rowOf('poiN')) rowOf('poiN').classList.toggle('ikOff', !poiOn);
     if (rowOf('vehKnown')) rowOf('vehKnown').classList.toggle('ikOff', $id('unexp').value === '1');
+    // 版51：周回では延長を使わない（長さは「距離」で決まる）。経由地があるときも使わない
+    const loop = $id('rmode').value === 'loop', nt = loop ? '周回の長さは上の「距離」で決まります（延長は使いません）'
+      : (vias.length && $id('rmode').value === 'to') ? '経由地があるときは、延長は使いません' : '';
+    if (rowOf('ext')) rowOf('ext').classList.toggle('ikOff', loop);
+    if (extNote.textContent !== nt) extNote.textContent = nt;
+    extNote.classList.toggle('ikOff', !nt);
   }
 
   // ---------- ルートのカード ----------

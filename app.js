@@ -234,7 +234,7 @@ function onGeoErr(e) {
   const code = e && GEO_MSG[e.code] ? e.code : 2;
   if (geoErr === code) return;
   geoErr = code;
-  if (!pos) showErr(GEO_MSG[code] + '「出発地を地図で選ぶ」でルートは作れます。');
+  if (!pos) showErr(GEO_MSG[code] + '🟢 出発の「地図で選ぶ」でルートは作れます。');
   updLoc();
 }
 if ('geolocation' in navigator) {
@@ -278,9 +278,8 @@ function onPos(p) {
     posMarker = new mapboxgl.Marker({element: el, rotationAlignment: 'map'}).setLngLat(pos).addTo(map);
     if (heading !== null) { posMarker.setRotation(heading); arw.style.display = 'block'; }
     if (!startPt) map.jumpTo({center: pos, zoom: posAcc <= ROUGH_M ? 15 : posAcc <= 1000 ? 14 : 12}); // ずれが大きいときは広めに
-    if (!dest && !startPt) status(rough
-      ? `現在地のずれが大きい（約${fmtAcc(posAcc)}）ので、ルートを作るときは「出発地を地図で選ぶ」を使うか、精度がよくなるのを待ってください。`
-      : '目的地を検索するか、「地図で指定」を押して地図をタップしてください。');
+    // 版51：ずれが小さいときの案内は、ルートタブの緑の1行と同じなので出さない
+    if (!dest && !startPt && rough) status(`現在地のずれが大きい（約${fmtAcc(posAcc)}）ので、ルートを作るときは🟢 出発の「地図で選ぶ」を使うか、精度がよくなるのを待ってください。`);
   } else posMarker.setLngLat(pos);
   posMarker.getElement().classList.toggle('rough', rough);
   drawAcc(); updLoc();
@@ -453,7 +452,7 @@ $('routeClear').onclick = () => {
   $('favAdd').disabled = true; $('recalcBtn').disabled = true;
   $('rem').textContent = '行き先を決めてください'; $('calcNote').textContent = '';
   if (typeof updRc === 'function') updRc();
-  status(walk ? 'ルートを消しました。記録はそのまま続けています。' : 'ルートを消しました。「記録だけ始める」で記録だけできます。');
+  status(walk ? 'ルートを消しました。記録はそのまま続けています。' : 'ルートを消しました。真ん中の「🚶 記録開始」で記録だけできます。');
   renderHud();
 };
 $('loopBtn').onclick = () => {
@@ -588,6 +587,13 @@ async function calcTo() {
   if (!base) throw new Error('ルートが見つかりませんでした');
   const baseLen = pathLen(g, base);
   const baseTotal = baseLen + sn[0].d + sn[sn.length - 1].d;
+  // 版51：未踏破を優先しているときは、重みなしの本当の最短も求めて「最短より＋○m」や「最短と同じ道」を出す
+  let shortTotal = X ? baseTotal : null, same = false;
+  if ($('unexp').value !== '1') {
+    const u0 = $('unexp').value; $('unexp').value = '1';
+    let sp = null; try { sp = legsPath(g, sn.map(s => s.i)); } finally { $('unexp').value = u0; }
+    if (sp) { shortTotal = pathLen(g, sp) + sn[0].d + sn[sn.length - 1].d; same = !X && !kinds.length && sp.length === base.length && sp.every((v, i) => v === base[i]); }
+  }
   let list = [{idx: base}], msg = '';
   if (kinds.length) {
     status('寄り道の候補を探しています…'); await pause();
@@ -600,7 +606,7 @@ async function calcTo() {
     list = extendCands(g, base, baseLen, X, sn[0].i, sn[sn.length - 1].i);
     if (!list.length) { list = [{idx: base}]; msg = '　※指定の距離に近い遠回りが見つからず、最短ルートを表示しています'; }
   }
-  cands = list.map(c => makeCand(g, c, [from].concat(toCoords(g, c.idx), [dest]), {pts, baseTotal: X ? baseTotal : null, loop: false}));
+  cands = list.map(c => makeCand(g, c, [from].concat(toCoords(g, c.idx), [dest]), {pts, baseTotal: shortTotal, same, loop: false}));
   candIdx = 0; $('altBtn').disabled = cands.length < 2;
   showRoute();
   if (vias.length && Number($('ext').value)) msg += '　※経由地があるため延長は使っていません';
@@ -717,7 +723,7 @@ function loopCands(g, s0, from, T, r) {
 }
 function showRoute() {
   const c = cands[candIdx];
-  route = {coords: c.coords, cum: cumOf(c.coords), pts: c.pts, baseTotal: c.baseTotal, loop: c.loop, rev: c.rev, ur: c.ur, off: 0, prog: 0,
+  route = {coords: c.coords, cum: cumOf(c.coords), pts: c.pts, baseTotal: c.baseTotal, same: !!c.same, loop: c.loop, rev: c.rev, ur: c.ur, off: 0, prog: 0,
     prof: c.prof, turns: c.turns || [], stops: c.stops, vib: {}, a: 0, remUp: c.prof ? c.prof.up : 0, dir: c.dir,
     // 版11：組み直しのための予定（最初の全長、そのときの歩いた距離、記録の点の位置、周回の出発点）
     planTotal: cumOf(c.coords).pop(), planWalk0: walk ? walk.dist : 0, idx0: walk ? walk.track.pts.length : 0, start: c.loop ? (loopStart || c.coords[0]) : null};
@@ -994,6 +1000,8 @@ function showSummary() {
   let h = (route.loop ? '周回コース ' : '') + (route.loop && route.T && !route.rr ? `（目安 約${route.T / 1000}km）` : '') + `全長 ${fmtDist(total)}・約${walkMin(total, pf ? pf.up : 0)}分（分速80m${pf ? '＋上り10mごとに1分' : ''}）`;
   if (pf) h += `<br>上り ${Math.round(pf.up)}m・下り ${Math.round(pf.down)}m・最大勾配 ${Math.round(pf.maxg * 100)}%`;
   if (route.baseTotal && total - route.baseTotal > 50) h += `<br>最短より＋${fmtDist(total - route.baseTotal)}`;
+  if (route.same && !walk) h += '<br><span style="color:#b9770e">※' + ((route.ur ?? 1) >= 0.95 ? '最短の道が、もともとまだ歩いていない道でした（未踏破を優先しても同じ道です）'
+    : '未踏破を優先しても、最短と同じ道になりました（近くにまだ歩いていない道が少ないか、遠回りになりすぎるため）') + '</span>';
   if (vias.length) h += `　経由地${vias.length}か所`;
   if (route.stops) h += `<br>寄り道：${route.stops.map(p => esc(poiLabel(p))).join('・')}`;
   if (cands.length > 1) h += `　案${candIdx + 1}／${cands.length}`;
@@ -1004,7 +1012,7 @@ function showSummary() {
   if (slopeMode()) h += slopeMode() === 1 ? '　坂・階段を避ける' : '　坂を選ぶ';
   if (tracks.some(t => t.k !== 'veh')) h += `<br>このルートの未踏破率 ${Math.round((route.ur ?? 1) * 100)}%`;
   if (cmpText && !route.loop) h += '<br>' + cmpText;
-  if (route.off > 60 && !route.rough) h += '<br><span style="color:#c0392b">ルートから離れています。必要なら「再計算」を押してください</span>';
+  if (route.off > 60 && !route.rough) h += '<br><span style="color:#c0392b">ルートから離れています。必要なら▲メニューのルートのカードの「🔄 組み直す」を押してください</span>';
   $('sub').innerHTML = h;
 }
 $('ver').textContent = '版 ' + APP_VER;
