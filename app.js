@@ -589,10 +589,10 @@ async function calcTo() {
   const baseTotal = baseLen + sn[0].d + sn[sn.length - 1].d;
   // 版51：未踏破を優先しているときは、重みなしの本当の最短も求めて「最短より＋○m」や「最短と同じ道」を出す
   let shortTotal = X ? baseTotal : null, same = false;
-  if ($('unexp').value !== '1') {
-    const u0 = $('unexp').value; $('unexp').value = '1';
-    let sp = null; try { sp = legsPath(g, sn.map(s => s.i)); } finally { $('unexp').value = u0; }
-    if (sp) { shortTotal = pathLen(g, sp) + sn[0].d + sn[sn.length - 1].d; same = !X && !kinds.length && sp.length === base.length && sp.every((v, i) => v === base[i]); }
+  if ($('unexp').value !== '1' || SUN.k) { // 版52：日差しを考えているときも、重みなしの最短と比べる
+    const u0 = $('unexp').value, k0 = SUN.k; $('unexp').value = '1'; SUN.k = 0;
+    let sp = null; try { sp = legsPath(g, sn.map(s => s.i)); } finally { $('unexp').value = u0; SUN.k = k0; }
+    if (sp) { shortTotal = pathLen(g, sp) + sn[0].d + sn[sn.length - 1].d; same = !k0 && !X && !kinds.length && sp.length === base.length && sp.every((v, i) => v === base[i]); }
   }
   let list = [{idx: base}], msg = '';
   if (kinds.length) {

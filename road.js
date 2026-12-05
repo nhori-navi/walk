@@ -3,6 +3,7 @@
 // ---------- 道のデータ（OpenStreetMap） ----------
 const bboxStr = bb => [bb.s, bb.w, bb.n, bb.e].map(v => v.toFixed(5)).join(',');
 // 版10：道のデータは約2km四方のマス（タイル）ごとに取る。1回の問い合わせを小さくして、混んでいるときも時間切れになりにくくする
+let SUN = {k: 0}; // 版52：日差し（hizashi.js が k を 1＝日陰を選ぶ／2＝日なたを選ぶ にする。線の e.sf＝日なたの割合）
 const TILE = 0.02, TILE_MAX = 150, GRAPH_TILES = 25; // マスの大きさ（度）・端末に保存する数・道の網に入れる数
 const tileKey = (x, y) => x + '_' + y;
 const tileBB = k => { const [x, y] = k.split('_').map(Number); return {w: x * TILE, s: y * TILE, e: (x + 1) * TILE, n: (y + 1) * TILE}; };
@@ -439,6 +440,7 @@ function astar(g, s, t) {
       let c = (e.k ? e.w * mult : e.v ? e.w * vm : e.w) * ff[e.c || 0];
       if (e.u) c *= e.u === 2 ? RECENT_F : e.u === 3 ? ORIG_F : REUSE_F; // 版11：前の区間で使った道（×4）・たった今歩いてきた道（×10）は使いにくく。版19：元のルートの残りの道（×0.6）は使いやすく
       if (sm) c = slopeCost(c, e, ele ? ele[v] : NaN, ele ? ele[u] : NaN, sm);
+      if (SUN.k && e.sf != null) c *= SUN.k === 1 ? 1 + 0.6 * e.sf : 1 + 0.6 * (1 - e.sf); // 版52：日陰を選ぶ＝日なたを重く、日なたを選ぶ＝日陰を重く
       const nd = d[v] + c;
       if (nd < d[u]) { d[u] = nd; prev[u] = v; H.push(nd + h(u), u); }
     }

@@ -359,6 +359,8 @@ body.dark .me .dot{left:5px;top:5px;width:24px;height:24px;border-width:3px;box-
   chips('unexp');
   chips('vehKnown', ['未踏破のまま', '半分だけ', '歩いた道と同じ']); // 版45
   chips('slope', ['気にしない', '避ける', 'あえて選ぶ']);
+  chips('sunMode', ['気にしない', '日陰を選ぶ', '日なたを選ぶ']); // 版52
+  chips('sunT', ['今', '30分後', '1時間後', '2時間後']);
   chips('foot');
   chips('poiN', ['1か所', '2か所', '3か所']);
   chips('loopKm', ['約1km', '約2km', '約3km', '約5km']); // 版19：ぴったりでなくてよい（±35%くらいまでの案を出す）
@@ -376,6 +378,7 @@ body.dark .me .dot{left:5px;top:5px;width:24px;height:24px;border-width:3px;box-
     const t = [], v = id => $(id).value, nm = id => { const o = $(id).selectedOptions[0]; return o ? o.text : ''; };
     if (v('unexp') !== '1') t.push('未踏破 ' + nm('unexp') + (v('vehKnown') === '0.5' ? '' : '（乗り物の道は' + nm('vehKnown') + '）'));
     if (v('slope') !== '0') t.push(v('slope') === '1' ? '坂を避ける' : '坂を選ぶ');
+    if (v('sunMode') !== '0') t.push((v('sunMode') === '1' ? '日陰を選ぶ' : '日なたを選ぶ') + (v('sunT') !== '0' ? '（' + nm('sunT') + '）' : '')); // 版52
     if (v('foot') !== '0') t.push('遊歩道 ' + nm('foot'));
     const poi = [['poiShrine', '⛩'], ['poiTemple', '卍'], ['poiPark', '🌳'], ['poiMegu', '🗾'], ['poiMesh', '🟧']].filter(([id]) => $(id).checked).map(([, ic]) => ic).join('');
     if (poi) t.push('寄り道 ' + poi + '×' + v('poiN'));

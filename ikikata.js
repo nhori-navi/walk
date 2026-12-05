@@ -118,7 +118,7 @@ body.dark #prefMore > summary small{color:#b9c5bd}
   const extNote = mk('div', 'ikExtNote', 'small');
   const more = mk('details', 'prefMore', '', '<summary>細かい設定<small>遊歩道・乗り物で通った道・おまかせに混ぜる</small></summary>');
   const mix = prefs.querySelector('.omMix');
-  [rowOf('ext'), rowOf('unexp'), rowOf('slope'), rowOf('poiShrine'), rowOf('poiN')].forEach(r => r && prefs.appendChild(r));
+  [rowOf('ext'), rowOf('unexp'), rowOf('slope'), rowOf('sunMode'), rowOf('sunT'), rowOf('poiShrine'), rowOf('poiN')].forEach(r => r && prefs.appendChild(r));
   if (rowOf('ext')) rowOf('ext').after(extNote);   // 版51：延長が効かないときの1行
   prefs.appendChild(more);
   [rowOf('foot'), rowOf('vehKnown'), mix].forEach(r => r && more.appendChild(r));
