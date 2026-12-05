@@ -246,7 +246,8 @@ function osVia(p, name, ic, kind) {
 function osRender() {
   const box = $('osCard'); if (!box) return;
   const here = osHere();
-  const rows = [osWxRow(here), osIssRow(here), osNearRow(here), osMeshRow(here)].filter(Boolean);
+  // 版50：現在地も前回の場所もまだないとき（初めて開いて位置が取れないなど）は、場所が要る行を出さない（前は読み込みエラーになっていた）
+  const rows = here ? [osWxRow(here), osIssRow(here), osNearRow(here), osMeshRow(here)].filter(Boolean) : [];
   const nudge = osNudge();
   const mini = rows.map(r => r.mini).filter(Boolean).join(' ');
   const html = `<button id="osHead" type="button"><span class="osT">☀ 今日のおすすめ</span><span class="sub">${osDay()}</span>` +
